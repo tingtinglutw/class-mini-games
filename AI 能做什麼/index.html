@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 能做什麼？Claude + Antigravity 探索指南</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-dark: #0b0c10;
+      --bg-panel: #14151a;
+      --card-bg: rgba(255, 255, 255, 0.02);
+      --card-hover: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --card-border-active: rgba(245, 158, 11, 0.3);
+      
+      --text-primary: #f3f4f6;
+      --text-secondary: #9ca3af;
+      --text-muted: #6b7280;
+      
+      --accent-warm: #f59e0b; /* Amber */
+      --accent-glow: rgba(245, 158, 11, 0.15);
+      --accent-gradient: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+      
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.1);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.1);
+      
+      --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Reset & Base Styles */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      scrollbar-width: thin;
+      scrollbar-color: var(--accent-warm) var(--bg-dark);
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Outfit', 'Noto Sans TC', sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(245, 158, 11, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(217, 119, 6, 0.04) 0%, transparent 40%);
+      background-attachment: fixed;
+    }
+
+    /* Scrollbar Styling */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--bg-dark);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-warm);
+    }
+
+    /* Layout Containers */
+    header {
+      position: relative;
+      padding: 6rem 2rem 4rem;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 150px;
+      height: 2px;
+      background: var(--accent-gradient);
+      box-shadow: 0 0 10px var(--accent-warm);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    /* Typography */
+    .badge {
+      display: inline-block;
+      padding: 0.4rem 1rem;
+      background: var(--accent-gradient);
+      color: var(--bg-dark);
+      font-weight: 700;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+    }
+
+    h1 {
+      font-size: 3rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 1rem;
+      background: linear-gradient(135deg, #ffffff 30%, #fcd34d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.2rem;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto;
+      font-weight: 300;
+    }
+
+    h2 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      border-left: 4px solid var(--accent-warm);
+      padding-left: 1rem;
+    }
+
+    /* Grid Layouts */
+    .section {
+      margin-bottom: 6rem;
+    }
+
+    /* Intro Card Style */
+    .intro-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 3rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      transition: var(--transition-smooth);
+    }
+
+    .intro-box:hover {
+      border-color: var(--card-border-active);
+      box-shadow: 0 20px 40px rgba(245, 158, 11, 0.05);
+    }
+
+    .intro-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+    }
+
+    @media (max-width: 768px) {
+      .intro-grid {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+      }
+      .intro-box {
+        padding: 2rem 1.5rem;
+      }
+      h1 {
+        font-size: 2.2rem;
+      }
+    }
+
+    .intro-content {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .intro-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .avatar-sphere {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: var(--accent-gradient);
+      position: relative;
+      animation: float 6s ease-in-out infinite;
+      box-shadow: 0 0 50px var(--accent-glow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .avatar-sphere svg {
+      width: 100px;
+      height: 100px;
+      fill: var(--bg-dark);
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-15px) rotate(5deg); }
+    }
+
+    .capability-list {
+      margin-top: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .capability-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .capability-item svg {
+      flex-shrink: 0;
+      color: var(--accent-warm);
+      margin-top: 0.25rem;
+    }
+
+    /* Feature Grid (Interactive Teacher Use Cases) */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .feature-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 2rem;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: var(--accent-gradient);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: var(--transition-smooth);
+    }
+
+    .feature-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--card-border-active);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    .feature-card:hover::before {
+      transform: scaleX(1);
+    }
+
+    .feature-card.active {
+      border-color: var(--accent-warm);
+      box-shadow: 0 10px 30px var(--accent-glow);
+    }
+
+    .feature-card.active::before {
+      transform: scaleX(1);
+    }
+
+    .feature-icon-wrapper {
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      background: rgba(245, 158, 11, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-warm);
+      transition: var(--transition-smooth);
+    }
+
+    .feature-card:hover .feature-icon-wrapper,
+    .feature-card.active .feature-icon-wrapper {
+      background: var(--accent-warm);
+      color: var(--bg-dark);
+    }
+
+    /* Detail / Preview Panel */
+    .preview-panel {
+      margin-top: 2rem;
+      background: var(--bg-panel);
+      border: 1px solid var(--accent-warm);
+      border-radius: 20px;
+      padding: 2.5rem;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+      display: none;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .preview-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent-warm);
+    }
+
+    .preview-section-title {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-secondary);
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+
+    .prompt-box {
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      font-family: monospace;
+      color: #34d399;
+      margin-bottom: 2rem;
+      position: relative;
+    }
+
+    .prompt-box::before {
+      content: '指令 (PROMPT)';
+      position: absolute;
+      top: -10px;
+      left: 15px;
+      background: var(--bg-panel);
+      padding: 0 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: 'Outfit', sans-serif;
+    }
+
+    .demo-output {
+      background: rgba(255, 255, 255, 0.01);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    /* Plugin Grid */
+    .plugins-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 2rem;
+    }
+
+    .plugin-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: var(--transition-smooth);
+    }
+
+    .plugin-card:hover {
+      border-color: var(--card-border-active);
+      box-shadow: 0 12px 35px rgba(245, 158, 11, 0.04);
+      transform: translateY(-3px);
+    }
+
+    .plugin-badge {
+      position: absolute;
+      top: 1.5rem;
+      right: 1.5rem;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      background: rgba(245, 158, 11, 0.1);
+      color: var(--accent-warm);
+      border: 1px solid rgba(245, 158, 11, 0.2);
+    }
+
+    .plugin-card h3 {
+      font-size: 1.3rem;
+      margin-bottom: 1rem;
+      color: #fff;
+    }
+
+    .plugin-desc {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .plugin-reason {
+      background: rgba(255, 255, 255, 0.02);
+      border-left: 3px solid var(--accent-warm);
+      padding: 0.75rem 1rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+
+    /* Do & Don'ts Layout */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2.5rem;
+    }
+
+    @media (max-width: 768px) {
+      .rules-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+    }
+
+    .rules-column {
+      background: var(--bg-panel);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 2.5rem;
+    }
+
+    .rules-column.dos {
+      border-color: rgba(16, 185, 129, 0.15);
+      box-shadow: 0 15px 35px rgba(16, 185, 129, 0.02);
+    }
+
+    .rules-column.donts {
+      border-color: rgba(239, 68, 68, 0.15);
+      box-shadow: 0 15px 35px rgba(239, 68, 68, 0.02);
+    }
+
+    .rules-header {
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .rules-column.dos .rules-header {
+      color: var(--success);
+    }
+
+    .rules-column.donts .rules-header {
+      color: var(--danger);
+    }
+
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .rule-item {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .rule-icon {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rules-column.dos .rule-icon {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .rules-column.donts .rule-icon {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .rule-title {
+      font-weight: 600;
+      font-size: 1.05rem;
+      margin-bottom: 0.25rem;
+      color: #fff;
+    }
+
+    .rule-body {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    /* Live Interactive Features demos in panel */
+    .demo-quiz {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    
+    .quiz-question {
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 480px) {
+      .quiz-options {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .quiz-option {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      transition: var(--transition-smooth);
+      text-align: left;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+    }
+
+    .quiz-option:hover {
+      background: rgba(245, 158, 11, 0.1);
+      border-color: var(--accent-warm);
+    }
+
+    .quiz-feedback {
+      margin-top: 0.5rem;
+      font-weight: 500;
+      display: none;
+      padding: 0.5rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+
+    /* Interactive Group Selector Game Demo */
+    .wheel-demo {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .wheel-display {
+      width: 100%;
+      max-width: 300px;
+      height: 80px;
+      border: 2px dashed var(--accent-warm);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: rgba(0, 0, 0, 0.2);
+      color: var(--accent-warm);
+      letter-spacing: 2px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
+      transition: var(--transition-smooth);
+    }
+
+    .btn-action {
+      background: var(--accent-gradient);
+      color: var(--bg-dark);
+      font-weight: 700;
+      border: none;
+      padding: 0.75rem 2rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 1rem;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+      transition: var(--transition-smooth);
+    }
+
+    .btn-action:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5);
+    }
+
+    .btn-action:active {
+      transform: translateY(0);
+    }
+
+    /* Email Draft Styling */
+    .email-container {
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      background: rgba(0,0,0,0.2);
+      overflow: hidden;
+    }
+
+    .email-header-fields {
+      background: rgba(255, 255, 255, 0.02);
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .email-body {
+      padding: 1.25rem;
+      font-size: 0.9rem;
+      white-space: pre-line;
+      color: var(--text-primary);
+    }
+
+    /* Footer styling */
+    footer {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--card-border);
+      margin-top: 4rem;
+      font-size: 0.9rem;
+    }
+
+    footer p {
+      margin-bottom: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge">課堂開場・AI 大解密</div>
+    <h1>AI 能為我們做什麼？</h1>
+    <div class="subtitle">Claude + Antigravity 代理人式程式助手自我介紹與教學應用指南</div>
+  </header>
+
+  <div class="container">
+    
+    <!-- SECTION 1: Who Am I -->
+    <section class="section">
+      <div class="intro-box">
+        <div class="intro-grid">
+          <div class="intro-content">
+            <h2 style="border: none; padding: 0; margin-bottom: 1.5rem;">我是誰？結合 Antigravity 能做什麼</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 1.5rem; font-size: 1.05rem;">
+              我是你的 <strong>AI 助手（Claude + Antigravity）</strong>。我不同於傳統的聊天機器人，透過強大的 <strong>Antigravity 代理人（Agent）架構</strong>，我擁有了能夠與你電腦互動、寫入檔案、讀取網頁、執行終端機命令的完整工具鏈！
+            </p>
+            <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+              在課堂與日常教學中，我們結合能為老師與學生帶來：
+            </p>
+            <div class="capability-list">
+              <div class="capability-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span><strong>一鍵生成互動網頁與遊戲：</strong> 老師只要說出想法，我能直接把完成的 <code>HTML/CSS/JS</code> 檔案寫入您的專案資料夾。</span>
+              </div>
+              <div class="capability-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span><strong>教學行政自動化：</strong> 我可以編寫 Python 程式，替您彙整成績表格、分配組別、分析學生成效。</span>
+              </div>
+              <div class="capability-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span><strong>無縫實時調試：</strong> 如果程式執行有錯誤，我能主動閱讀您的錯誤日誌並修復它，不需要您手動複製貼上。</span>
+              </div>
+            </div>
+          </div>
+          <div class="intro-visual">
+            <div class="avatar-sphere">
+              <!-- Inline SVG Robot Avatar -->
+              <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2a2 2 0 0 1 2 2v1h1a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5v-8a5 5 0 0 1 5-5h1V4a2 2 0 0 1 2-2zm3.5 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-7 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" fill="currentColor"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: Teacher Daily Use Cases -->
+    <section class="section">
+      <h2>日常教學工作可以怎麼用？ (點擊下方卡片預覽功能)</h2>
+      
+      <div class="features-grid">
+        <!-- Card 1: Exam -->
+        <div class="feature-card" onclick="showPreview('exam')">
+          <div class="feature-icon-wrapper">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+          </div>
+          <h3 style="font-size: 1.25rem;">隨堂考題快速生成</h3>
+          <p style="font-size: 0.9rem; color: var(--text-secondary);">
+            輸入章節範圍或特定觀念，1秒內出好選擇題、非選擇題，並附帶詳細的學生解析。
+          </p>
+        </div>
+
+        <!-- Card 2: Material Creation -->
+        <div class="feature-card" onclick="showPreview('material')">
+          <div class="feature-icon-wrapper">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          </div>
+          <h3 style="font-size: 1.25rem;">互動教材網頁製作</h3>
+          <p style="font-size: 0.9rem; color: var(--text-secondary);">
+            將枯燥的課本文字轉為可操作的互動教具，比如英文單字連連看或物理小模擬。
+          </p>
+        </div>
+
+        <!-- Card 3: Class Management -->
+        <div class="feature-card" onclick="showPreview('management')">
+          <div class="feature-icon-wrapper">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          </div>
+          <h3 style="font-size: 1.25rem;">班級互動隨堂小工具</h3>
+          <p style="font-size: 0.9rem; color: var(--text-secondary);">
+            快速產出能在課堂大螢幕上使用的隨機抽籤輪盤、倒數計時器或小組積分版。
+          </p>
+        </div>
+
+        <!-- Card 4: Parent Communication -->
+        <div class="feature-card" onclick="showPreview('communication')">
+          <div class="feature-icon-wrapper">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+          </div>
+          <h3 style="font-size: 1.25rem;">家長聯絡信件/週報</h3>
+          <p style="font-size: 0.9rem; color: var(--text-secondary);">
+            快速起草暖心、專業的班級週報或個別狀況親師溝通信件，支持客製化語氣調整。
+          </p>
+        </div>
+      </div>
+
+      <!-- Preview Details Box (Dynamic) -->
+      <div id="previewBox" class="preview-panel">
+        <div class="preview-header">
+          <span id="previewTitle" class="preview-title">點擊卡片顯示詳細教學實例</span>
+          <svg style="cursor: pointer; color: var(--text-muted);" onclick="closePreview()" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </div>
+        
+        <div class="preview-section-title">建議下達的 Prompt 指令</div>
+        <div id="previewPrompt" class="prompt-box">
+          選擇上方其中一個卡片...
+        </div>
+
+        <div class="preview-section-title">實際生成效果預覽</div>
+        <div id="previewDemo" class="demo-output">
+          在此處將渲染即時運作的模擬效果。
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: Recommended Plugins -->
+    <section class="section">
+      <h2>推薦老師最該裝的 Antigravity 插件</h2>
+      <div class="plugins-grid">
+        
+        <div class="plugin-card">
+          <span class="plugin-badge">必裝第一名</span>
+          <h3>Live Preview (即時網頁預覽)</h3>
+          <p class="plugin-desc">這款擴充功能可以直接在 IDE 內部開啟一個瀏覽器分頁，當老師修改 HTML 或 CSS 時，右邊的畫面會即時更新。</p>
+          <div class="plugin-reason">
+            <strong>為什麼推薦：</strong> 老師製作課堂小遊戲或教材網頁時，可以直接「即改即看」，不需要重複存檔、切換視窗再點開瀏覽器重新整理，能節省一半以上的時間。
+          </div>
+        </div>
+
+        <div class="plugin-card">
+          <span class="plugin-badge">效率神器</span>
+          <h3>Markdown Tools (教案格式轉換)</h3>
+          <p class="plugin-desc">支援 Markdown 語法的高亮顯示與快速預覽，並且提供一鍵將文件轉為 PDF、HTML 的功能。</p>
+          <div class="plugin-reason">
+            <strong>為什麼推薦：</strong> 老師的大量教材、考卷、出題大綱最適合使用 Markdown 撰寫。利用此插件，能極速轉成排版美觀的 PDF 並直接列印發給學生。
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- SECTION 4: Do's and Don'ts -->
+    <section class="section">
+      <h2>如何跟我對話以獲得最佳成果？</h2>
+      <div class="rules-grid">
+        
+        <!-- DOs -->
+        <div class="rules-column dos">
+          <div class="rules-header">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            應該這樣做 (Do's)
+          </div>
+          <div class="rule-list">
+            <div class="rule-item">
+              <div class="rule-icon">✓</div>
+              <div>
+                <div class="rule-title">明確指定學習者年級與背景</div>
+                <div class="rule-body">請告訴我對象是「國小三年級」還是「高中生」，這會影響我出題與撰寫說明時的字彙與邏輯難度。</div>
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-icon">✓</div>
+              <div>
+                <div class="rule-title">提供明確的規格與格式限制</div>
+                <div class="rule-body">例如「請出 5 題選擇題，選項為 A, B, C, D，並用 HTML 表格排版，在下方另外列出答案」。</div>
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-icon">✓</div>
+              <div>
+                <div class="rule-title">採取漸進式引導 (Iterative)</div>
+                <div class="rule-body">可以先讓我寫一個「文字版的草稿」或「基本功能」，確認方向正確後，再下指令讓我「美化外觀」或「添加計分機制」。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DONTs -->
+        <div class="rules-column donts">
+          <div class="rules-header">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>
+            避免這樣做 (Don'ts)
+          </div>
+          <div class="rule-list">
+            <div class="rule-item">
+              <div class="rule-icon">✗</div>
+              <div>
+                <div class="rule-title">指令過於抽象空泛</div>
+                <div class="rule-body">請避免只說「幫我做一個數學遊戲」或「出一張國文考卷」，這樣沒有主題和規則，我很難寫出符合期望的作品。</div>
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-icon">✗</div>
+              <div>
+                <div class="rule-title">單個指令塞入過多複合任務</div>
+                <div class="rule-body">避免說「做一個有輪盤、計時器、音效、成績統計、註冊功能的完整大系統」。複雜功能容易引發程式邏輯衝突，分開完成效果最好。</div>
+              </div>
+            </div>
+            <div class="rule-item">
+              <div class="rule-icon">✗</div>
+              <div>
+                <div class="rule-title">程式有錯時只說「壞掉了」</div>
+                <div class="rule-body">如果程式在執行時報錯，請直接將終端機紅色的 Error log 或瀏覽器控制台錯誤訊息複製貼給我，我便能精準找出問題並修正。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    <p>© 2026 Claude + Antigravity. 設計給老師的最佳課堂 AI 教練</p>
+    <p>桌面路徑：<code>桌面 / 我的小遊戲 / AI 能做什麼 / index.html</code></p>
+  </footer>
+
+  <!-- Interactivity Script -->
+  <script>
+    const previews = {
+      exam: {
+        title: "隨堂考題快速生成 (國小分數單元)",
+        prompt: '“請幫我設計 3 題適合國小四年級的「同分母分數加減法」選擇題，每題都要包含答案與淺顯易懂的解析，以排版精美的卡片形式呈現。”',
+        render: `
+          <div class="demo-quiz">
+            <div class="quiz-question">💡 練習題：小明今天喝了 2/8 包牛奶，小紅喝了 3/8 包，請問他們一共喝了多少包牛奶？</div>
+            <div class="quiz-options">
+              <button class="quiz-option" onclick="checkAnswer(this, false, '同分母分數相加，分母不變，分子相加。所以 2+3=5，分母依然是 8，答案是 5/8。')">A) 5/16 包</button>
+              <button class="quiz-option" onclick="checkAnswer(this, true, '答對了！同分母分數相加，分母不變，分子相加：2/8 + 3/8 = (2+3)/8 = 5/8。')">B) 5/8 包</button>
+              <button class="quiz-option" onclick="checkAnswer(this, false, '同分母分數相加，分母不變，分子相加。所以 2+3=5，分母依然是 8，答案是 5/8。')">C) 1/8 包</button>
+              <button class="quiz-option" onclick="checkAnswer(this, false, '同分母分數相加，分母不變，分子相加。所以 2+3=5，分母依然是 8，答案是 5/8。')">D) 6/8 包</button>
+            </div>
+            <div id="quizFeedback" class="quiz-feedback"></div>
+          </div>
+        `
+      },
+      material: {
+        title: "互動教材網頁製作 (英文單字翻牌配對)",
+        prompt: '“我需要一個適合國小三年級的英文單字「動物篇」翻牌配對小遊戲。包含：dog (狗)、cat (貓)、pig (豬)。請用乾淨的 CSS 做精美排版與翻牌特效。”',
+        render: `
+          <div style="text-align: center; color: var(--text-secondary);">
+            <p style="margin-bottom: 1rem;">【模擬連連看點擊配對】</p>
+            <div style="display: flex; justify-content: center; gap: 10px; margin-bottom: 15px;">
+              <span id="card-en" class="quiz-option" style="width: 80px; text-align: center;" onclick="selectCard(this, 'dog')">Dog</span>
+              <span id="card-cn" class="quiz-option" style="width: 80px; text-align: center;" onclick="selectCard(this, '狗')">狗</span>
+            </div>
+            <p id="cardFeedback" style="font-size: 0.9rem; font-weight: 500;"></p>
+          </div>
+        `
+      },
+      management: {
+        title: "班級互動隨堂小工具 (課堂隨機抽籤器)",
+        prompt: '“請寫一個單網頁的 HTML 隨機抽籤輪盤，預設有「張小明、李小美、王阿強、林志豪」四位學生，點擊抽籤按鈕時，名字要快速閃動，最後停在選中的人身上並彈出亮眼動畫。”',
+        render: `
+          <div class="wheel-demo">
+            <div id="wheelName" class="wheel-display">點擊開始</div>
+            <button class="btn-action" onclick="spinWheel()">🎲 開始抽籤</button>
+          </div>
+        `
+      },
+      communication: {
+        title: "家長聯絡信件/週報 (溫暖正向語氣)",
+        prompt: '“我這週教了分數跟英文動物單字，下週五有戶外教學需要自備餐盒。請幫我寫一封給家長聯絡簿的公告信，語氣要溫慢，能展現對孩子的關懷。”',
+        render: `
+          <div class="email-container">
+            <div class="email-header-fields">
+              <div><strong>收件者：</strong> 各位三年一班的家長們</div>
+              <div><strong>主旨：</strong> 三年一班本週學習點滴與下週戶外教學溫馨提醒 📝</div>
+            </div>
+            <div class="email-body">親愛的家長您好：
+
+本週孩子們在學校表現都十分亮眼！在數學課上，我們透過實物操作，開始認識了「分數」這個神奇的魔術數字；在英文課中，孩子們化身為動物觀察家，學會了 dog, cat 等單字，上課互動非常熱烈。
+
+【下週重要提醒】
+我們將於下週五進行期待已久的「戶外教學活動」。為了保障孩子的健康與方便，請家長協助提醒孩子：
+1. 攜帶環保水壺與餐盒。
+2. 著輕便運動鞋及學校體育服。
+
+讓我們一起陪伴孩子快樂成長！若有任何問題，歡迎隨時在聯絡簿上與我交流。
+
+導師 敬上</div>
+          </div>
+        `
+      }
+    };
+
+    let activeCardType = '';
+
+    function showPreview(type) {
+      // Set active card style
+      const cards = document.querySelectorAll('.feature-card');
+      cards.forEach(c => c.classList.remove('active'));
+      
+      // Find index of click
+      const eventTarget = window.event.currentTarget;
+      if (eventTarget) {
+        eventTarget.classList.add('active');
+      }
+
+      // Update text
+      const data = previews[type];
+      document.getElementById('previewTitle').innerText = data.title;
+      document.getElementById('previewPrompt').innerText = data.prompt;
+      document.getElementById('previewDemo').innerHTML = data.render;
+      
+      // Show container
+      const panel = document.getElementById('previewBox');
+      panel.style.display = 'block';
+      
+      // Auto-scroll to preview container smoothly
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      activeCardType = type;
+    }
+
+    function closePreview() {
+      const panel = document.getElementById('previewBox');
+      panel.style.display = 'none';
+      const cards = document.querySelectorAll('.feature-card');
+      cards.forEach(c => c.classList.remove('active'));
+      activeCardType = '';
+    }
+
+    // Interactivity logic for Quiz
+    function checkAnswer(btn, isCorrect, explanation) {
+      const feedback = document.getElementById('quizFeedback');
+      feedback.style.display = 'block';
+      feedback.innerText = explanation;
+      
+      const options = document.querySelectorAll('.quiz-option');
+      options.forEach(opt => {
+        opt.style.borderColor = 'var(--card-border)';
+        opt.style.background = 'rgba(255, 255, 255, 0.03)';
+      });
+
+      if (isCorrect) {
+        feedback.style.background = 'var(--success-bg)';
+        feedback.style.color = 'var(--success)';
+        btn.style.borderColor = 'var(--success)';
+        btn.style.background = 'rgba(16, 185, 129, 0.15)';
+      } else {
+        feedback.style.background = 'var(--danger-bg)';
+        feedback.style.color = 'var(--danger)';
+        btn.style.borderColor = 'var(--danger)';
+        btn.style.background = 'rgba(239, 68, 68, 0.15)';
+      }
+    }
+
+    // Interactivity logic for English Game
+    let selectedElements = [];
+    function selectCard(el, val) {
+      el.style.borderColor = 'var(--accent-warm)';
+      el.style.background = 'rgba(245, 158, 11, 0.1)';
+      selectedElements.push({ el, val });
+
+      if (selectedElements.length === 2) {
+        const feedback = document.getElementById('cardFeedback');
+        const [first, second] = selectedElements;
+        
+        const isMatch = (first.val === 'dog' && second.val === '狗') || (first.val === '狗' && second.val === 'dog');
+        if (isMatch) {
+          feedback.style.color = 'var(--success)';
+          feedback.innerText = '🎉 答對了！Dog 就是 狗！';
+          first.el.style.borderColor = 'var(--success)';
+          second.el.style.borderColor = 'var(--success)';
+        } else {
+          feedback.style.color = 'var(--danger)';
+          feedback.innerText = '❌ 配對錯誤，再試一次！';
+          setTimeout(() => {
+            first.el.style.borderColor = 'var(--card-border)';
+            first.el.style.background = 'rgba(255, 255, 255, 0.03)';
+            second.el.style.borderColor = 'var(--card-border)';
+            second.el.style.background = 'rgba(255, 255, 255, 0.03)';
+          }, 1000);
+        }
+        selectedElements = [];
+      }
+    }
+
+    // Interactivity logic for Wheel Selection
+    const students = ['張小明', '李小美', '王阿強', '林志豪', '陳大同', '許妙妙'];
+    let spinning = false;
+    function spinWheel() {
+      if (spinning) return;
+      spinning = true;
+      const display = document.getElementById('wheelName');
+      let counter = 0;
+      
+      const interval = setInterval(() => {
+        const tempName = students[Math.floor(Math.random() * students.length)];
+        display.innerText = tempName;
+        display.style.transform = 'scale(1.05)';
+        setTimeout(() => display.style.transform = 'scale(1)', 50);
+        counter++;
+        
+        if (counter > 15) {
+          clearInterval(interval);
+          const finalName = students[Math.floor(Math.random() * students.length)];
+          display.innerText = `👑 ${finalName}`;
+          display.style.boxShadow = '0 0 25px rgba(245, 158, 11, 0.6)';
+          spinning = false;
+        }
+      }, 100);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>我的小遊戲</title>
+  <style>
+    :root {
+      --bg: #f6f7fb;
+      --ink: #1d2433;
+      --muted: #667085;
+      --card: #ffffff;
+      --line: #d9dee8;
+      --accent: #2563eb;
+      --accent-ink: #ffffff;
+      --shadow: 0 16px 40px rgba(29, 36, 51, .10);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(37, 99, 235, .10), transparent 34%),
+        linear-gradient(315deg, rgba(22, 163, 74, .10), transparent 38%),
+        var(--bg);
+    }
+
+    main {
+      width: min(1040px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 42px 0;
+    }
+
+    header {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 6vw, 4rem);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    p {
+      max-width: 680px;
+      color: var(--muted);
+      font-size: 1.05rem;
+      line-height: 1.7;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    a {
+      display: grid;
+      min-height: 132px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .88);
+      color: inherit;
+      text-decoration: none;
+      box-shadow: var(--shadow);
+      transition: transform .16s ease, border-color .16s ease, background .16s ease;
+    }
+
+    a:hover,
+    a:focus-visible {
+      transform: translateY(-3px);
+      border-color: rgba(37, 99, 235, .55);
+      background: var(--card);
+      outline: none;
+    }
+
+    .title {
+      align-self: end;
+      font-size: 1.25rem;
+      font-weight: 800;
+    }
+
+    .tag {
+      align-self: start;
+      width: fit-content;
+      min-height: 30px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: .85rem;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>我的小遊戲</h1>
+      <p>點選作品開始遊玩。</p>
+    </header>
+
+    <section class="grid" aria-label="遊戲列表">
+      <a href="./大冒險地圖/">
+        <span class="tag">主地圖</span>
+        <span class="title">大冒險地圖</span>
+      </a>
+      <a href="./示範1_朝代配對/">
+        <span class="tag">歷史</span>
+        <span class="title">朝代配對</span>
+      </a>
+      <a href="./示範2_成語填字/">
+        <span class="tag">國文</span>
+        <span class="title">成語填字</span>
+      </a>
+      <a href="./示範3_打怪RPG/">
+        <span class="tag">RPG</span>
+        <span class="title">打怪 RPG</span>
+      </a>
+      <a href="./貪吃蛇/">
+        <span class="tag">經典</span>
+        <span class="title">貪吃蛇</span>
+      </a>
+      <a href="./AI%20能做什麼/">
+        <span class="tag">展示</span>
+        <span class="title">AI 能做什麼</span>
+      </a>
+    </section>
+  </main>
+</body>
+</html>

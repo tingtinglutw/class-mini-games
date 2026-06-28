@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大冒險地圖</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#12100c;--panel:#f7edd7;--panel2:#fff8e8;--ink:#24160d;--muted:#6d5f4d;
+  --line:#8e6f42;--green:#277a47;--green2:#dff3dc;--red:#c43d32;--gold:#d6a436;
+  --shadow:rgba(32,19,10,.28);--radius:8px;
+}
+html,body{min-height:100%;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;color:var(--ink);background:var(--bg)}
+body{overflow:hidden}
+button,a{font:inherit}
+button{border:0;cursor:pointer}
+.page{height:100vh;width:100vw;display:grid;place-items:center;background:#12100c}
+.map-shell{
+  position:relative;width:100vw;height:100vh;display:grid;place-items:center;overflow:hidden;
+  background:radial-gradient(circle at 50% 45%,rgba(246,218,151,.18),transparent 42%),#12100c;
+}
+.map-frame{
+  position:relative;width:min(100vw,calc(100vh * 1672 / 941));height:min(100vh,calc(100vw * 941 / 1672));aspect-ratio:1672/941;
+}
+.map-img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.info{
+  position:fixed;right:18px;top:18px;z-index:10;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;
+  max-width:calc(100vw - 36px);
+}
+.count,.clear-btn{
+  min-height:42px;border-radius:var(--radius);background:rgba(255,248,232,.94);border:2px solid rgba(90,58,28,.42);
+  box-shadow:0 5px 18px rgba(0,0,0,.22);font-weight:1000;color:#49311d;
+}
+.count{display:inline-flex;align-items:center;padding:0 14px;white-space:nowrap}
+.clear-btn{padding:0 13px;letter-spacing:.02em;transition:transform .12s ease,filter .12s ease}
+.clear-btn:hover{transform:translateY(-2px);filter:brightness(1.04)}
+.hotspot{
+  position:absolute;border-radius:12px;cursor:pointer;background:rgba(255,246,184,0);
+  transition:background .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+.hotspot:hover,.hotspot:focus-visible{
+  outline:0;background:rgba(255,246,184,.13);box-shadow:0 0 28px 8px rgba(255,236,137,.42),inset 0 0 18px rgba(255,255,255,.16);
+}
+.hotspot:active{transform:scale(.985)}
+.hotspot.dynasty{left:15.2%;top:31.6%;width:16.6%;height:9.5%}
+.hotspot.idiom{left:67.5%;top:31.5%;width:16.7%;height:9.6%}
+.hotspot.warrior{left:15.2%;top:80.1%;width:18.2%;height:9.4%}
+.hotspot.gate{left:42.6%;top:30.6%;width:14.8%;height:17.2%}
+.stamp{
+  position:absolute;z-index:4;width:3.6%;aspect-ratio:1;border-radius:50%;display:none;place-items:center;
+  background:rgba(43,132,73,.96);border:3px solid #eaffdf;color:#fff;font-size:clamp(16px,2.15vw,36px);font-weight:1000;
+  box-shadow:0 3px 0 #176035,0 0 16px rgba(56,176,92,.5);pointer-events:none;transform:rotate(-10deg);
+}
+.stamp.show{display:grid}
+.stamp.dynasty{left:28.4%;top:31.6%}
+.stamp.idiom{left:80.5%;top:31.6%}
+.stamp.warrior{left:29.8%;top:80.1%}
+.cover{
+  position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#111;cursor:pointer;
+  transition:opacity .55s ease,visibility .55s ease;
+}
+.cover.hide{opacity:0;visibility:hidden;pointer-events:none}
+.cover img{width:100%;height:100%;object-fit:contain;background:#111}
+.modal{position:fixed;inset:0;background:rgba(8,12,10,.68);display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal.show{display:flex}
+.door-panel{
+  width:min(760px,100%);max-height:calc(100vh - 36px);overflow:auto;background:linear-gradient(180deg,#fff8e8,#ead9ba);
+  border:4px solid #5a3a1c;border-radius:var(--radius);box-shadow:0 30px 80px rgba(0,0,0,.45);padding:20px;display:grid;gap:18px;
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.modal-title{font-size:1.6rem;font-weight:1000;color:#44240f}
+.close-btn{width:42px;height:42px;border-radius:var(--radius);background:#3e2817;color:#fff;font-size:1.3rem;font-weight:1000}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.slot{
+  min-height:134px;border:3px dashed #8e6f42;border-radius:var(--radius);background:rgba(255,255,255,.38);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;padding:12px;transition:background .15s,border-color .15s,transform .15s;
+}
+.slot.over{background:#fff4ce;border-color:var(--gold)}
+.slot.filled{background:#dff3dc;border-style:solid;border-color:var(--green)}
+.slot.wrong{animation:wrong .34s ease}
+@keyframes wrong{20%,70%{background:#ffd8d4;border-color:var(--red);transform:translateX(-6px)}45%,90%{transform:translateX(6px)}}
+.slot-label{font-weight:1000;color:#593a1d}
+.slot-hint{font-size:.85rem;color:var(--muted);font-weight:800}
+.bag-title{font-weight:1000;color:#44240f;font-size:1.1rem}
+.bag{min-height:116px;border:2px solid #b99965;border-radius:var(--radius);background:#fff8e8;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:14px}
+.badge{
+  min-width:112px;min-height:72px;border-radius:var(--radius);border:3px solid #7b4a14;background:linear-gradient(180deg,#ffefbd,#e6b548);
+  display:grid;place-items:center;text-align:center;padding:8px;font-weight:1000;color:#39200b;box-shadow:0 5px 0 #7b4a14;touch-action:none;user-select:none;cursor:grab;
+}
+.badge:active{cursor:grabbing}
+.badge.dragging{opacity:.45}
+.badge.placed{box-shadow:none;cursor:default}
+.empty-bag{color:var(--muted);font-weight:900;text-align:center}
+.complete-panel{display:none;text-align:center;padding:24px 12px 12px}
+.complete-panel.show{display:grid;gap:18px;place-items:center}
+.complete-title{font-size:clamp(2rem,8vw,4rem);font-weight:1000;color:#2b6e3f}
+.time{font-size:1.35rem;font-weight:900;color:#56381e}
+.modal-btn{
+  min-height:44px;border-radius:var(--radius);padding:0 22px;font-weight:900;letter-spacing:.04em;background:linear-gradient(180deg,#43b870,#267847);
+  color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .12s ease,filter .12s ease;
+}
+.modal-btn:hover{transform:translateY(-2px);filter:brightness(1.04)}
+@media(max-width:760px){
+  .info{right:10px;top:10px;gap:8px}.count,.clear-btn{min-height:38px;font-size:.9rem}.door-panel{padding:16px}.slots{grid-template-columns:1fr}
+  .stamp{width:4.8%;font-size:clamp(14px,3vw,24px)}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <section class="map-shell" aria-label="大冒險地圖">
+    <div class="map-frame">
+      <img class="map-img" src="map-bg.png" alt="大冒險地圖">
+      <button class="hotspot dynasty" data-level="dynasty" aria-label="前往朝代配對遊戲"></button>
+      <button class="hotspot idiom" data-level="idiom" aria-label="前往成語填字遊戲"></button>
+      <button class="hotspot warrior" data-level="warrior" aria-label="前往打怪 RPG 遊戲"></button>
+      <button class="hotspot gate" id="gate-hotspot" aria-label="打開中央大門"></button>
+      <div class="stamp dynasty" id="stamp-dynasty" aria-hidden="true">✓</div>
+      <div class="stamp idiom" id="stamp-idiom" aria-hidden="true">✓</div>
+      <div class="stamp warrior" id="stamp-warrior" aria-hidden="true">✓</div>
+    </div>
+  </section>
+  <div class="info">
+    <div class="count" id="cert-count">持有 0 / 3</div>
+    <button class="clear-btn" id="clear-btn">🔄 清除進度</button>
+  </div>
+</main>
+
+<div class="cover" id="cover" aria-label="冒險封面">
+  <img src="cover.png" alt="大冒險封面">
+</div>
+
+<div class="modal" id="gate-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="door-panel">
+    <div id="door-game">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-title">通關大門</div>
+        <button class="close-btn" id="close-modal" aria-label="關閉">×</button>
+      </div>
+      <div class="slots" id="slots"></div>
+      <div class="bag-title">背包欄</div>
+      <div class="bag" id="bag"></div>
+    </div>
+    <div class="complete-panel" id="complete-panel">
+      <div class="complete-title">冒險完成！</div>
+      <div class="time" id="total-time">總冒險時長：00 分 00 秒</div>
+      <button class="modal-btn" id="again-btn">再次冒險</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CERTS=[
+  {id:'dynasty',key:'cert_dynasty',name:'朝代之印',short:'朝代',level:'朝代配對',folder:'示範1_朝代配對'},
+  {id:'idiom',key:'cert_idiom',name:'成語之印',short:'成語',level:'成語填字',folder:'示範2_成語填字'},
+  {id:'warrior',key:'cert_warrior',name:'勇者之印',short:'勇者',level:'打怪 RPG',folder:'示範3_打怪RPG'}
+];
+const START_KEY='adventure_start';
+const COVER_KEY='adventure_cover_seen';
+const $=id=>document.getElementById(id);
+let placed={};
+let touchBadge=null;
+
+function initStart(){
+  if(!localStorage.getItem(START_KEY))localStorage.setItem(START_KEY,String(Date.now()));
+}
+function hasCert(cert){return !!localStorage.getItem(cert.key)}
+function projectRootUrl(){
+  const here=new URL('.',window.location.href);
+  const decoded=decodeURIComponent(here.pathname);
+  if(decoded.endsWith('/示範作品/大冒險地圖/'))return new URL('../../',here);
+  if(decoded.endsWith('/大冒險地圖/'))return new URL('../',here);
+  return new URL('../',here);
+}
+function gameUrl(cert){
+  return new URL(`${cert.folder}/index.html`,projectRootUrl()).href;
+}
+function renderMap(){
+  const owned=CERTS.filter(hasCert).length;
+  $('cert-count').textContent=`持有 ${owned} / 3`;
+  CERTS.forEach(cert=>{
+    const stamp=$(`stamp-${cert.id}`);
+    if(stamp)stamp.classList.toggle('show',hasCert(cert));
+  });
+}
+function resetAdventure(){
+  localStorage.clear();
+  sessionStorage.clear();
+  initStart();
+  placed={};
+  renderMap();
+  renderDoor();
+}
+function showCoverIfNeeded(){
+  if(sessionStorage.getItem(COVER_KEY)==='1')$('cover').classList.add('hide');
+}
+function dismissCover(){
+  sessionStorage.setItem(COVER_KEY,'1');
+  $('cover').classList.add('hide');
+}
+function openGate(){
+  $('gate-modal').classList.add('show');
+  renderDoor();
+}
+function renderDoor(){
+  placed={};
+  $('complete-panel').classList.remove('show');
+  $('door-game').style.display='grid';
+  $('door-game').style.gap='18px';
+  $('slots').innerHTML='';
+  $('bag').innerHTML='';
+  CERTS.forEach(cert=>{
+    const slot=document.createElement('div');
+    slot.className='slot';
+    slot.dataset.accept=cert.id;
+    slot.innerHTML=`<div class="slot-label">${cert.short}</div><div class="slot-hint">拖入${cert.name}</div>`;
+    slot.addEventListener('dragover',onDragOver);
+    slot.addEventListener('dragleave',onDragLeave);
+    slot.addEventListener('drop',onDrop);
+    $('slots').appendChild(slot);
+  });
+  const owned=CERTS.filter(hasCert);
+  if(!owned.length){
+    $('bag').innerHTML='<div class="empty-bag">目前還沒有憑證，先去完成關卡吧。</div>';
+    return;
+  }
+  owned.forEach(cert=>$('bag').appendChild(createBadge(cert)));
+}
+function createBadge(cert){
+  const badge=document.createElement('div');
+  badge.className='badge';
+  badge.draggable=true;
+  badge.dataset.cert=cert.id;
+  badge.innerHTML=`<div>${cert.name}</div>`;
+  badge.addEventListener('dragstart',e=>{
+    badge.classList.add('dragging');
+    e.dataTransfer.effectAllowed='move';
+    e.dataTransfer.setData('text/plain',cert.id);
+  });
+  badge.addEventListener('dragend',()=>badge.classList.remove('dragging'));
+  badge.addEventListener('touchstart',onTouchStart,{passive:false});
+  badge.addEventListener('touchmove',onTouchMove,{passive:false});
+  badge.addEventListener('touchend',onTouchEnd);
+  return badge;
+}
+function onDragOver(e){e.preventDefault();if(!this.classList.contains('filled'))this.classList.add('over')}
+function onDragLeave(){this.classList.remove('over')}
+function onDrop(e){
+  e.preventDefault();
+  this.classList.remove('over');
+  const id=e.dataTransfer.getData('text/plain');
+  const badge=document.querySelector(`.badge[data-cert="${id}"]`);
+  tryPlace(this,id,badge);
+}
+function tryPlace(slot,id,badge){
+  if(!slot||slot.classList.contains('filled')||!badge)return;
+  if(slot.dataset.accept===id){
+    placed[id]=true;
+    slot.classList.add('filled');
+    badge.classList.add('placed');
+    badge.draggable=false;
+    slot.innerHTML='';
+    slot.appendChild(badge);
+    checkOpen();
+  }else{
+    slot.classList.remove('wrong');
+    void slot.offsetWidth;
+    slot.classList.add('wrong');
+  }
+}
+function onTouchStart(e){
+  if(this.classList.contains('placed'))return;
+  touchBadge=this;
+  this.classList.add('dragging');
+  this.style.position='fixed';
+  this.style.zIndex='50';
+  this.style.pointerEvents='none';
+  moveTouch(e.touches[0]);
+  e.preventDefault();
+}
+function onTouchMove(e){
+  if(!touchBadge)return;
+  moveTouch(e.touches[0]);
+  document.querySelectorAll('.slot').forEach(slot=>slot.classList.remove('over'));
+  const el=document.elementFromPoint(e.touches[0].clientX,e.touches[0].clientY);
+  const slot=el?.closest('.slot');
+  if(slot&&!slot.classList.contains('filled'))slot.classList.add('over');
+  e.preventDefault();
+}
+function onTouchEnd(e){
+  if(!touchBadge)return;
+  const badge=touchBadge;
+  const point=e.changedTouches[0];
+  badge.style.position='';
+  badge.style.zIndex='';
+  badge.style.left='';
+  badge.style.top='';
+  badge.style.transform='';
+  badge.style.pointerEvents='';
+  badge.classList.remove('dragging');
+  document.querySelectorAll('.slot').forEach(slot=>slot.classList.remove('over'));
+  const el=document.elementFromPoint(point.clientX,point.clientY);
+  const slot=el?.closest('.slot');
+  tryPlace(slot,badge.dataset.cert,badge);
+  touchBadge=null;
+}
+function moveTouch(touch){
+  touchBadge.style.left=touch.clientX+'px';
+  touchBadge.style.top=touch.clientY+'px';
+  touchBadge.style.transform='translate(-50%,-50%)';
+}
+function checkOpen(){
+  if(CERTS.every(cert=>placed[cert.id])){
+    $('door-game').style.display='none';
+    $('complete-panel').classList.add('show');
+    showTime();
+  }
+}
+function showTime(){
+  const start=parseInt(localStorage.getItem(START_KEY)||Date.now(),10);
+  const total=Math.max(0,Math.floor((Date.now()-start)/1000));
+  const min=String(Math.floor(total/60)).padStart(2,'0');
+  const sec=String(total%60).padStart(2,'0');
+  $('total-time').textContent=`總冒險時長：${min} 分 ${sec} 秒`;
+}
+document.querySelectorAll('.hotspot[data-level]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const cert=CERTS.find(item=>item.id===btn.dataset.level);
+    if(cert)window.location.href=gameUrl(cert);
+  });
+});
+$('gate-hotspot').addEventListener('click',openGate);
+$('close-modal').addEventListener('click',()=>$('gate-modal').classList.remove('show'));
+$('gate-modal').addEventListener('click',e=>{if(e.target===$('gate-modal'))$('gate-modal').classList.remove('show')});
+$('clear-btn').addEventListener('click',resetAdventure);
+$('again-btn').addEventListener('click',()=>{resetAdventure();$('gate-modal').classList.remove('show')});
+$('cover').addEventListener('click',dismissCover);
+initStart();
+renderMap();
+showCoverIfNeeded();
+</script>
+</body>
+</html>

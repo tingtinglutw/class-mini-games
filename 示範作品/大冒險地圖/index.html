@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大冒險地圖</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#12201c;--panel:#f7edd7;--panel2:#fff8e8;--ink:#24160d;--muted:#6d5f4d;
+  --line:#8e6f42;--green:#277a47;--green2:#dff3dc;--red:#c43d32;--gold:#d6a436;
+  --blue:#2c6f93;--shadow:rgba(32,19,10,.22);--radius:8px;
+}
+html,body{min-height:100%;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;color:var(--ink);background:var(--bg)}
+body{
+  background-image:
+    linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px),
+    radial-gradient(circle at 20% 15%,rgba(214,164,54,.22),transparent 28%),
+    radial-gradient(circle at 82% 76%,rgba(44,111,147,.25),transparent 30%),
+    linear-gradient(160deg,#12201c,#24371f 45%,#143144);
+  background-size:36px 36px,36px 36px,100% 100%,100% 100%,100% 100%;
+}
+button,a{font:inherit}
+button{border:0;cursor:pointer}
+.page{min-height:100vh;padding:24px;display:flex;flex-direction:column;gap:24px}
+.top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start;width:min(1100px,100%);margin:0 auto}
+h1{font-size:clamp(2.1rem,7vw,4.5rem);line-height:1.05;color:#fff7d8;text-shadow:0 5px 0 rgba(0,0,0,.28),0 0 26px rgba(214,164,54,.35);letter-spacing:.08em}
+.lead{margin-top:10px;color:#f7e4bb;font-size:clamp(1rem,3vw,1.25rem);font-weight:800;letter-spacing:.04em}
+.clear-btn,.gate-btn,.modal-btn{
+  min-height:44px;border-radius:var(--radius);padding:0 16px;font-weight:900;letter-spacing:.04em;
+  box-shadow:0 5px 0 rgba(0,0,0,.22);transition:transform .12s ease,filter .12s ease;
+}
+.clear-btn{background:#fff8e8;color:#70331f;border:2px solid rgba(255,255,255,.65);white-space:nowrap}
+.clear-btn:hover,.gate-btn:hover,.modal-btn:hover{transform:translateY(-2px);filter:brightness(1.04)}
+.map{width:min(1100px,100%);margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.level{
+  min-height:250px;border-radius:var(--radius);border:3px solid #5a3a1c;background:linear-gradient(180deg,var(--panel2),var(--panel));
+  color:var(--ink);text-decoration:none;display:grid;place-items:center;text-align:center;padding:22px;box-shadow:0 14px 0 #5a3a1c,0 28px 44px var(--shadow);
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease;
+}
+.level:hover{transform:translateY(-5px);box-shadow:0 19px 0 #5a3a1c,0 34px 50px var(--shadow)}
+.level.done{background:linear-gradient(180deg,#effbe9,var(--green2));border-color:var(--green);box-shadow:0 14px 0 #195a33,0 28px 44px var(--shadow)}
+.level-icon{font-size:4.5rem;line-height:1;margin-bottom:14px}
+.level-name{font-size:1.45rem;font-weight:1000;letter-spacing:.05em}
+.level-state{margin-top:12px;display:inline-flex;align-items:center;justify-content:center;min-height:34px;border-radius:999px;padding:0 14px;background:#ead8b6;color:#5d4325;font-weight:900}
+.level.done .level-state{background:var(--green);color:#fff}
+.gate-row{width:min(1100px,100%);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.gate-btn{min-height:58px;background:linear-gradient(180deg,#f6cc5c,#b8791b);color:#261404;border:3px solid #6d3b0c;font-size:1.2rem;padding:0 28px}
+.count{min-height:42px;display:inline-flex;align-items:center;border-radius:999px;padding:0 18px;background:rgba(255,248,232,.92);border:2px solid rgba(255,255,255,.55);font-weight:1000;color:#49311d}
+.modal{position:fixed;inset:0;background:rgba(8,12,10,.68);display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal.show{display:flex}
+.door-panel{
+  width:min(760px,100%);max-height:calc(100vh - 36px);overflow:auto;background:linear-gradient(180deg,#fff8e8,#ead9ba);
+  border:4px solid #5a3a1c;border-radius:var(--radius);box-shadow:0 30px 80px rgba(0,0,0,.45);padding:20px;display:grid;gap:18px;
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.modal-title{font-size:1.6rem;font-weight:1000;color:#44240f}
+.close-btn{width:42px;height:42px;border-radius:var(--radius);background:#3e2817;color:#fff;font-size:1.3rem;font-weight:1000}
+.slots{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.slot{
+  min-height:134px;border:3px dashed #8e6f42;border-radius:var(--radius);background:rgba(255,255,255,.38);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;padding:12px;transition:background .15s,border-color .15s,transform .15s;
+}
+.slot.over{background:#fff4ce;border-color:var(--gold)}
+.slot.filled{background:#dff3dc;border-style:solid;border-color:var(--green)}
+.slot.wrong{animation:wrong .34s ease}
+@keyframes wrong{20%,70%{background:#ffd8d4;border-color:var(--red);transform:translateX(-6px)}45%,90%{transform:translateX(6px)}}
+.slot-label{font-weight:1000;color:#593a1d}
+.slot-hint{font-size:.85rem;color:var(--muted);font-weight:800}
+.bag-title{font-weight:1000;color:#44240f;font-size:1.1rem}
+.bag{min-height:116px;border:2px solid #b99965;border-radius:var(--radius);background:#fff8e8;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:14px}
+.badge{
+  min-width:112px;min-height:72px;border-radius:var(--radius);border:3px solid #7b4a14;background:linear-gradient(180deg,#ffefbd,#e6b548);
+  display:grid;place-items:center;text-align:center;padding:8px;font-weight:1000;color:#39200b;box-shadow:0 5px 0 #7b4a14;touch-action:none;user-select:none;cursor:grab;
+}
+.badge:active{cursor:grabbing}
+.badge.dragging{opacity:.45}
+.badge.placed{box-shadow:none;cursor:default}
+.empty-bag{color:var(--muted);font-weight:900;text-align:center}
+.complete-panel{display:none;text-align:center;padding:24px 12px 12px}
+.complete-panel.show{display:grid;gap:18px;place-items:center}
+.complete-title{font-size:clamp(2rem,8vw,4rem);font-weight:1000;color:#2b6e3f}
+.time{font-size:1.35rem;font-weight:900;color:#56381e}
+.modal-btn{background:linear-gradient(180deg,#43b870,#267847);color:#fff;padding:0 22px}
+@media(max-width:760px){
+  .page{padding:16px}.top{grid-template-columns:1fr}.clear-btn{justify-self:start}.map,.slots{grid-template-columns:1fr}.level{min-height:190px}.level-icon{font-size:3.6rem}
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <div>
+      <h1>大冒險地圖</h1>
+      <p class="lead">完成 3 個關卡，拿到 3 個憑證解開大門</p>
+    </div>
+    <button class="clear-btn" id="clear-btn">🔄 清除進度</button>
+  </header>
+
+  <section class="map" id="level-map" aria-label="關卡列表"></section>
+
+  <section class="gate-row">
+    <button class="gate-btn" id="gate-btn">🔒 通關大門</button>
+    <div class="count" id="cert-count">目前持有：0 / 3</div>
+  </section>
+</main>
+
+<div class="modal" id="gate-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="door-panel">
+    <div id="door-game">
+      <div class="modal-head">
+        <div class="modal-title" id="modal-title">通關大門</div>
+        <button class="close-btn" id="close-modal" aria-label="關閉">×</button>
+      </div>
+      <div class="slots" id="slots"></div>
+      <div class="bag-title">背包欄</div>
+      <div class="bag" id="bag"></div>
+    </div>
+    <div class="complete-panel" id="complete-panel">
+      <div class="complete-title">🏆 冒險完成！</div>
+      <div class="time" id="total-time">總冒險時長：00 分 00 秒</div>
+      <button class="modal-btn" id="again-btn">再次冒險</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CERTS=[
+  {id:'dynasty',key:'cert_dynasty',name:'朝代之印',short:'朝代',emoji:'🎴',level:'朝代配對',folder:'示範1_朝代配對'},
+  {id:'idiom',key:'cert_idiom',name:'成語之印',short:'成語',emoji:'📝',level:'成語填字',folder:'示範2_成語填字'},
+  {id:'warrior',key:'cert_warrior',name:'勇者之印',short:'勇者',emoji:'⚔️',level:'打怪 RPG',folder:'示範3_打怪RPG'}
+];
+const START_KEY='adventure_start';
+const $=id=>document.getElementById(id);
+let placed={};
+let touchBadge=null;
+
+function initStart(){
+  if(!localStorage.getItem(START_KEY))localStorage.setItem(START_KEY,String(Date.now()));
+}
+function hasCert(cert){return !!localStorage.getItem(cert.key)}
+function projectRootUrl(){
+  const here=new URL('.',window.location.href);
+  const decoded=decodeURIComponent(here.pathname);
+  if(decoded.endsWith('/示範作品/大冒險地圖/'))return new URL('../../',here);
+  if(decoded.endsWith('/大冒險地圖/'))return new URL('../',here);
+  return new URL('../',here);
+}
+function gameUrl(cert){
+  return new URL(`${cert.folder}/index.html`,projectRootUrl()).href;
+}
+function renderMap(){
+  $('level-map').innerHTML='';
+  const owned=CERTS.filter(hasCert).length;
+  CERTS.forEach(cert=>{
+    const done=hasCert(cert);
+    const link=document.createElement('a');
+    link.className='level'+(done?' done':'');
+    link.href=gameUrl(cert);
+    link.innerHTML=`<div><div class="level-icon">${cert.emoji}</div><div class="level-name">${cert.level}</div><div class="level-state">${done?'已完成 ✓':'未完成'}</div></div>`;
+    $('level-map').appendChild(link);
+  });
+  $('cert-count').textContent=`目前持有：${owned} / 3`;
+}
+function resetAdventure(){
+  CERTS.forEach(cert=>localStorage.removeItem(cert.key));
+  localStorage.removeItem(START_KEY);
+  initStart();
+  placed={};
+  renderMap();
+  renderDoor();
+}
+function renderDoor(){
+  placed={};
+  $('complete-panel').classList.remove('show');
+  $('door-game').style.display='grid';
+  $('door-game').style.gap='18px';
+  $('slots').innerHTML='';
+  $('bag').innerHTML='';
+  CERTS.forEach(cert=>{
+    const slot=document.createElement('div');
+    slot.className='slot';
+    slot.dataset.accept=cert.id;
+    slot.innerHTML=`<div class="slot-label">${cert.short}</div><div class="slot-hint">拖入${cert.name}</div>`;
+    slot.addEventListener('dragover',onDragOver);
+    slot.addEventListener('dragleave',onDragLeave);
+    slot.addEventListener('drop',onDrop);
+    $('slots').appendChild(slot);
+  });
+  const owned=CERTS.filter(hasCert);
+  if(!owned.length){
+    $('bag').innerHTML='<div class="empty-bag">目前還沒有憑證，先去完成關卡吧。</div>';
+    return;
+  }
+  owned.forEach(cert=>$('bag').appendChild(createBadge(cert)));
+}
+function createBadge(cert){
+  const badge=document.createElement('div');
+  badge.className='badge';
+  badge.draggable=true;
+  badge.dataset.cert=cert.id;
+  badge.innerHTML=`<div>${cert.emoji}<br>${cert.name}</div>`;
+  badge.addEventListener('dragstart',e=>{
+    badge.classList.add('dragging');
+    e.dataTransfer.effectAllowed='move';
+    e.dataTransfer.setData('text/plain',cert.id);
+  });
+  badge.addEventListener('dragend',()=>badge.classList.remove('dragging'));
+  badge.addEventListener('touchstart',onTouchStart,{passive:false});
+  badge.addEventListener('touchmove',onTouchMove,{passive:false});
+  badge.addEventListener('touchend',onTouchEnd);
+  return badge;
+}
+function onDragOver(e){e.preventDefault();if(!this.classList.contains('filled'))this.classList.add('over')}
+function onDragLeave(){this.classList.remove('over')}
+function onDrop(e){
+  e.preventDefault();
+  this.classList.remove('over');
+  const id=e.dataTransfer.getData('text/plain');
+  const badge=document.querySelector(`.badge[data-cert="${id}"]`);
+  tryPlace(this,id,badge);
+}
+function tryPlace(slot,id,badge){
+  if(!slot||slot.classList.contains('filled')||!badge)return;
+  if(slot.dataset.accept===id){
+    placed[id]=true;
+    slot.classList.add('filled');
+    badge.classList.add('placed');
+    badge.draggable=false;
+    slot.innerHTML='';
+    slot.appendChild(badge);
+    checkOpen();
+  }else{
+    slot.classList.remove('wrong');
+    void slot.offsetWidth;
+    slot.classList.add('wrong');
+  }
+}
+function onTouchStart(e){
+  if(this.classList.contains('placed'))return;
+  touchBadge=this;
+  this.classList.add('dragging');
+  this.style.position='fixed';
+  this.style.zIndex='50';
+  this.style.pointerEvents='none';
+  moveTouch(e.touches[0]);
+  e.preventDefault();
+}
+function onTouchMove(e){
+  if(!touchBadge)return;
+  moveTouch(e.touches[0]);
+  document.querySelectorAll('.slot').forEach(slot=>slot.classList.remove('over'));
+  const el=document.elementFromPoint(e.touches[0].clientX,e.touches[0].clientY);
+  const slot=el?.closest('.slot');
+  if(slot&&!slot.classList.contains('filled'))slot.classList.add('over');
+  e.preventDefault();
+}
+function onTouchEnd(e){
+  if(!touchBadge)return;
+  const badge=touchBadge;
+  const point=e.changedTouches[0];
+  badge.style.position='';
+  badge.style.zIndex='';
+  badge.style.left='';
+  badge.style.top='';
+  badge.style.transform='';
+  badge.style.pointerEvents='';
+  badge.classList.remove('dragging');
+  document.querySelectorAll('.slot').forEach(slot=>slot.classList.remove('over'));
+  const el=document.elementFromPoint(point.clientX,point.clientY);
+  const slot=el?.closest('.slot');
+  tryPlace(slot,badge.dataset.cert,badge);
+  touchBadge=null;
+}
+function moveTouch(touch){
+  touchBadge.style.left=touch.clientX+'px';
+  touchBadge.style.top=touch.clientY+'px';
+  touchBadge.style.transform='translate(-50%,-50%)';
+}
+function checkOpen(){
+  if(CERTS.every(cert=>placed[cert.id])){
+    $('door-game').style.display='none';
+    $('complete-panel').classList.add('show');
+    showTime();
+  }
+}
+function showTime(){
+  const start=parseInt(localStorage.getItem(START_KEY)||Date.now(),10);
+  const total=Math.max(0,Math.floor((Date.now()-start)/1000));
+  const min=String(Math.floor(total/60)).padStart(2,'0');
+  const sec=String(total%60).padStart(2,'0');
+  $('total-time').textContent=`總冒險時長：${min} 分 ${sec} 秒`;
+}
+$('gate-btn').addEventListener('click',()=>{$('gate-modal').classList.add('show');renderDoor()});
+$('close-modal').addEventListener('click',()=>$('gate-modal').classList.remove('show'));
+$('gate-modal').addEventListener('click',e=>{if(e.target===$('gate-modal'))$('gate-modal').classList.remove('show')});
+$('clear-btn').addEventListener('click',resetAdventure);
+$('again-btn').addEventListener('click',()=>{resetAdventure();$('gate-modal').classList.remove('show')});
+initStart();
+renderMap();
+</script>
+</body>
+</html>
